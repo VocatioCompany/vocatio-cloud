@@ -7,6 +7,7 @@
 # Los IDs de abajo no son secretos: solo dicen QUIÉN es la identidad; sin la
 # credencial federada (que solo acepta tokens de la rama main de este repo) no sirven de nada.
 name: Build and deploy API image
+# Se lanza al cambiar src/api o este archivo, o a mano desde la pestaña Actions (Run workflow).
 
 on:
   push:
