@@ -23,6 +23,9 @@ Main path: the student submits the questionnaire → the API stores the result i
 | Job queue `informes` | Decouples the API from PDF generation | Azure Storage Queue | — | The simplest queue that Functions can trigger from, in the storage account the Function already needs. Service Bus adds features we do not use (topics, sessions) at a higher price. |
 | Results store | One document per student, partition key `/codigoClase` | Cosmos DB for NoSQL, serverless | — | Each result is a self-contained document with no joins. Serverless bills per request, so an idle month costs almost nothing. Azure SQL would add a schema and a minimum monthly cost for no benefit here. |
 | Report store | One PDF per student, `informes/<id>.pdf` | Blob Storage (same account) | — | Files belong in object storage, not in the database. |
+| Image build (CI) | Builds `src/api/Dockerfile`, pushes to our ACR, points App Service to the new tag | GitHub Actions + user-assigned managed identity with a federated credential (OIDC) | Event-driven (push to `main`) | `az acr build` (ACR Tasks) is blocked on Azure for Students, and not every member has Docker. OIDC means GitHub holds no Azure password at all. |
+
+**Live deployment:** https://app-vocatio-34190.azurewebsites.net (counsellor panel: `/clase/1BACH-A`, failure demo: `/demo`), resource group `rg-vocatio-cloud`, region `italynorth` (our subscription's policy only allows Denmark East, Poland Central, Italy North, Belgium Central and Norway East).
 
 **Partition key.** The counsellor's main query is "all students in my class", so the class code is the partition key: that query reads a single partition.
 
@@ -49,7 +52,9 @@ az account show -o table                      # check the subscription
 N=12345 bash infra/deploy.sh                  # N = any 5 digits; makes names globally unique
 ```
 
-The script is idempotent: running it again updates what exists. At the end it prints the URLs. Without Docker: `SKIP_IMAGE=1 N=12345 bash infra/deploy.sh`, then someone with Docker runs `N=12345 bash infra/push-image.sh`.
+The script is idempotent: running it again updates what exists. At the end it prints the URLs. Without Docker (how we deployed, from Azure Cloud Shell): `SKIP_IMAGE=1 bash infra/deploy.sh`; the image is then built by GitHub Actions on every push to `src/api/` (`.github/workflows/build-api.yml`), or locally with `bash infra/push-image.sh`.
+
+The script refuses to run if the active subscription is not *Azure for Students* (Cloud Shell defaulted to a university subscription the first time).
 
 Check the system: `N=12345 bash infra/estado.sh` (PDFs generated, messages pending, messages in the poison queue).
 
@@ -104,16 +109,27 @@ The PDF path is not on the main path: if the Function or Blob Storage is down, t
 | API managed identity | Storage Queue Data Contributor | the storage account |
 | API managed identity | Storage Blob Data Reader | the storage account |
 | API managed identity | Cosmos DB Built-in Data Contributor (Cosmos data role) | the Cosmos DB account |
+| `id-github-vocatio` (GitHub Actions, via OIDC, only from `main` of this repo) | AcrPush | the container registry |
+| `id-github-vocatio` | Website Contributor | the API web app only |
 | Group members | Contributor | the resource group |
 | Subscription owner (TODO: name) | Owner | the subscription |
 
 ## 8. Scale
 
-TODO: run a load test and write the numbers, e.g. `hey -n 300 -c 30 https://<app>.azurewebsites.net/`.
+Load test run on 1 December 2026 from Azure Cloud Shell with `curl` in parallel (`xargs -P`), against the live app:
 
-Expected first bottleneck: the **App Service B1 plan** (1 vCPU, one instance), serving every page and every Cosmos DB call. TODO: requests per second and latency at which it saturates.
+| Test | Concurrent clients | Throughput | Median latency | p95 latency | Errors |
+|---|---|---|---|---|---|
+| `GET /` × 300 | 10 | ~20 req/s | 0.50 s | 0.63 s | 0 |
+| `GET /` × 300 | 30 | ~20 req/s | 1.50 s | 1.73 s | 0 |
+| `GET /` × 300 | 60 | ~19 req/s | 3.16 s | 4.47 s | 0 |
+| `POST /resultado` × 100 (Cosmos write + queue) | 30 | ~20 req/s | 1.46 s | 2.54 s | 0 |
 
-What we would do: scale out the plan (S1 or P0v3 with autoscale on CPU), or move the API to Container Apps, which scales on HTTP traffic and to zero. The Function side scales out on its own: a burst of 30 submissions only makes the queue longer for a few seconds.
+**What saturates first: the App Service B1 plan** (1 vCPU, one instance). Throughput stays flat at about 20 requests/second however many clients we add; extra clients only wait longer (latency grows in proportion: 10 → 30 → 60 clients gives 0.5 → 1.5 → 3.2 s). Cosmos DB and the queue were not the limit: the same POST path also ran at ~20 req/s.
+
+**The asynchronous part kept up:** the 100 submissions produced 100 queue messages, and all 100 PDFs were in Blob Storage within about a minute, with 0 messages left in the queue. A whole class finishing at once (30 students) is handled.
+
+What we would do: scale out the plan (S1/P0v3 with CPU autoscale, 2+ instances, which also raises the SLA), or move the API to Container Apps, which scales on HTTP concurrency and down to zero between sessions.
 
 ## 9. Limitations
 
@@ -121,6 +137,7 @@ What we would do: scale out the plan (S1 or P0v3 with autoscale on CPU), or move
 - No user authentication: anyone who knows a class code can open that class panel, and `/demo/fallo` is public. A real deployment would need Entra ID sign-in for counsellors.
 - One region, LRS storage, single App Service instance.
 - B1 runs 24/7 although real usage is about one hour per class per month (one session).
+- The GitHub federated credential is tied to this repository's numeric IDs; moving the repo means re-creating it (`GITHUB_SUBJECT` in `infra/config.sh`).
 - The degree catalogue is an 18-degree sample (the real Vocatio uses 982), and all data is invented.
 - The student page does not refresh by itself when the PDF is ready.
 - No Application Insights: logs are only in the platform log stream.
