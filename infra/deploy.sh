@@ -100,6 +100,8 @@ az resource update --ids "$(tsv webapp show -g $RG -n $APP --query id)/config/we
 if [ "${SKIP_IMAGE:-0}" != "1" ]; then
   az webapp config container set -g $RG -n $APP --container-image-name $IMAGE -o none
 fi
+# Always On: la app no se "duerme" tras ~20 min sin visitas (sin coste extra en B1).
+az webapp config set -g $RG -n $APP --always-on true -o none
 # Solo direcciones, ninguna clave:
 az webapp config appsettings set -g $RG -n $APP -o none --settings \
   WEBSITES_PORT=8000 \
