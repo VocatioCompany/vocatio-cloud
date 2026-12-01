@@ -112,7 +112,7 @@ The PDF path is not on the main path: if the Function or Blob Storage is down, t
 | `id-github-vocatio` (GitHub Actions, via OIDC, only from `main` of this repo) | AcrPush | the container registry |
 | `id-github-vocatio` | Website Contributor | the API web app only |
 | Group members | Contributor | the resource group |
-| Subscription owner (TODO: name) | Owner | the subscription |
+| Subscription owner (Diego Santos’s Azure for Students) | Owner | the subscription |
 
 ## 8. Scale
 
@@ -147,11 +147,13 @@ What we would do: scale out the plan (S1/P0v3 with CPU autoscale, 2+ instances, 
 
 | Member | Role | Main work |
 |---|---|---|
-| TODO | A — Azure owner | subscription, permissions, budget, `infra/` scripts |
-| TODO | B — container | API, Dockerfile, ACR, App Service |
-| TODO | C — function | report Function, poison-queue test |
-| TODO | D — data and security | Cosmos DB, storage, identities and roles |
-| TODO | E — numbers and presentation | diagram, cost, SLA, AWS mapping, slides, backup video |
+| Guillermo Gámir | Azure owner / infrastructure | permissions, budget, `infra/` scripts, deployment |
+| Carlos Alejandro | Container | API, Dockerfile, ACR, App Service, load test |
+| Jaime Fernández | Function | report Function, poison-queue test |
+| Enrique Grebler | Data and security | Cosmos DB, storage, identities and roles |
+| Diego Santos | Numbers and presentation | diagram, cost, SLA, AWS mapping, slides, backup video |
+
+TODO: adjust the roles above if the split was different.
 
 ## 11. AI acknowledgement
 
