@@ -23,6 +23,10 @@ export TAGS="project=vocatio-cloud"
 # Repositorio de GitHub que construye la imagen (GitHub Actions + OIDC).
 export GITHUB_REPO="${GITHUB_REPO:-VocatioCompany/vocatio-cloud}"
 export GH_IDENTITY="id-github-vocatio"
+# GitHub firma sus tokens OIDC con un "subject". En repos nuevos incluye los IDs
+# numéricos de la cuenta y del repo (repo:Cuenta@ID/repo@ID:ref:refs/heads/main).
+# Lo podéis ver en el error AADSTS700213 del primer run fallido del workflow.
+export GITHUB_SUBJECT="${GITHUB_SUBJECT:-repo:VocatioCompany@272565578/vocatio-cloud@1479309849:ref:refs/heads/main}"
 
 # Git Bash en Windows convierte los argumentos que empiezan por "/" en rutas de
 # Windows y rompe comandos como --scope "/". Esto lo desactiva.

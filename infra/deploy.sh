@@ -111,11 +111,16 @@ az identity show -g $RG -n $GH_IDENTITY -o none 2>/dev/null \
   || az identity create -g $RG -n $GH_IDENTITY -l $REGION --tags $TAGS -o none
 GH_PRINCIPAL=$(tsv identity show -g $RG -n $GH_IDENTITY --query principalId)
 GH_CLIENT_ID=$(tsv identity show -g $RG -n $GH_IDENTITY --query clientId)
-# Credencial federada: Azure acepta tokens de GitHub SOLO de la rama main de ese repo.
-az identity federated-credential show -g $RG --identity-name $GH_IDENTITY -n github-main -o none 2>/dev/null \
-  || az identity federated-credential create -g $RG --identity-name $GH_IDENTITY -n github-main \
-       --issuer https://token.actions.githubusercontent.com \
-       --subject "repo:$GITHUB_REPO:ref:refs/heads/main" --audiences api://AzureADTokenExchange -o none
+# Credenciales federadas: Azure acepta tokens de GitHub SOLO de la rama main de ese repo
+# (dos formatos de "subject": el clásico y el nuevo con IDs numéricos).
+crear_federada() {
+  az identity federated-credential show -g $RG --identity-name $GH_IDENTITY -n "$1" -o none 2>/dev/null \
+    || az identity federated-credential create -g $RG --identity-name $GH_IDENTITY -n "$1" \
+         --issuer https://token.actions.githubusercontent.com \
+         --subject "$2" --audiences api://AzureADTokenExchange -o none
+}
+crear_federada github-main "repo:$GITHUB_REPO:ref:refs/heads/main"
+crear_federada github-main-ids "$GITHUB_SUBJECT"
 dar_rol "AcrPush" "$(tsv acr show -n $ACR --query id)" "$GH_PRINCIPAL"
 dar_rol "Website Contributor" "$(tsv webapp show -g $RG -n $APP --query id)" "$GH_PRINCIPAL"
 
