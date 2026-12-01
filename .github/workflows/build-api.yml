@@ -1,0 +1,52 @@
+# Construye la imagen de la API desde src/api/Dockerfile, la sube a NUESTRO ACR
+# y hace que App Service la use. Se ejecuta en GitHub, así nadie necesita Docker.
+#
+# Sin secretos: GitHub se identifica ante Azure con OIDC (un token de un solo uso)
+# contra una managed identity con credencial federada que solo tiene AcrPush sobre
+# el registro y Website Contributor sobre la app. La crea infra/deploy.sh.
+# Los IDs de abajo (variables del repo) no son secretos.
+name: Build and deploy API image
+
+on:
+  push:
+    branches: [main]
+    paths: ["src/api/**", ".github/workflows/build-api.yml"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # para pedir el token OIDC
+  contents: read
+
+env:
+  RG: rg-vocatio-cloud
+  ACR: crvocatio34190
+  APP: app-vocatio-34190
+
+jobs:
+  build-and-deploy:
+    # No hace nada hasta que deploy.sh haya creado la identidad y estén las variables.
+    if: vars.AZURE_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure login (OIDC, sin contraseñas)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build y push a ACR
+        run: |
+          az acr login -n "$ACR"
+          IMAGE="$ACR.azurecr.io/vocatio-api:${GITHUB_SHA::7}"
+          docker build -t "$IMAGE" src/api
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: App Service pasa a la nueva imagen
+        run: |
+          az webapp config container set -g "$RG" -n "$APP" --container-image-name "$IMAGE" -o none
+          az webapp restart -g "$RG" -n "$APP" -o none
+          echo "Desplegada $IMAGE en https://$APP.azurewebsites.net"

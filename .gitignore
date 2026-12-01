@@ -1,0 +1,24 @@
+# Dependencias y builds
+node_modules/
+__pycache__/
+.venv/
+*.zip
+
+# Secretos y configuración local: NUNCA al repositorio
+.env
+.env.*
+local.settings.json
+*.pem
+*.key
+budget.json
+
+# Terraform (si lo usáis más adelante)
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.pdf
+!docs/**/*.pdf
