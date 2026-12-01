@@ -16,7 +16,14 @@ cd "$(dirname "$0")/.."
 source infra/config.sh
 comprobar_n
 
-paso "Suscripción: $(tsv account show --query name) · región $REGION · número $N"
+SUB_NAME=$(tsv account show --query name)
+paso "Suscripción: $SUB_NAME · región $REGION · número $N"
+if [ "$SUB_NAME" != "${EXPECTED_SUBSCRIPTION:-Azure for Students}" ]; then
+  echo "La suscripción activa no es 'Azure for Students'. Cámbiala con:"
+  echo "  az account set --subscription \"Azure for Students\""
+  echo "(o EXPECTED_SUBSCRIPTION=\"<nombre>\" si usáis otra a propósito)"
+  exit 1
+fi
 
 paso "0/8 Registrando proveedores (rápido si ya lo están)"
 for P in Microsoft.ContainerRegistry Microsoft.Web Microsoft.Storage Microsoft.DocumentDB Microsoft.ManagedIdentity; do
