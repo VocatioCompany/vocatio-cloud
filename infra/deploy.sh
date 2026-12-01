@@ -141,7 +141,7 @@ echo "  Panel clase:   https://$APP.azurewebsites.net/clase/1BACH-A"
 echo "  Demo de fallo: https://$APP.azurewebsites.net/demo"
 echo "  Estado:        N=$N ./infra/estado.sh"
 echo
-echo "Variables para GitHub (Settings > Secrets and variables > Actions > Variables), no son secretos:"
+echo "IDs para .github/workflows/build-api.yml (no son secretos; si cambian, actualiza el workflow):"
 echo "  AZURE_CLIENT_ID=$GH_CLIENT_ID"
 echo "  AZURE_TENANT_ID=$(tsv account show --query tenantId)"
 echo "  AZURE_SUBSCRIPTION_ID=$(tsv account show --query id)"
