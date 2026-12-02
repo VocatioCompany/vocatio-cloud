@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Borra TODO el proyecto de Azure (el resource group entero), para no gastar crédito.
-# Uso: ./infra/destroy.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source infra/config.sh

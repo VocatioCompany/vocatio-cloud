@@ -1,13 +1,4 @@
-# Construye la imagen de la API desde src/api/Dockerfile, la sube a NUESTRO ACR
-# y hace que App Service la use. Se ejecuta en GitHub, así nadie necesita Docker.
-#
-# Sin secretos: GitHub se identifica ante Azure con OIDC (un token de un solo uso)
-# contra una managed identity con credencial federada que solo tiene AcrPush sobre
-# el registro y Website Contributor sobre la app. La crea infra/deploy.sh.
-# Los IDs de abajo no son secretos: solo dicen QUIÉN es la identidad; sin la
-# credencial federada (que solo acepta tokens de la rama main de este repo) no sirven de nada.
 name: Build and deploy API image
-# Se lanza al cambiar src/api o este archivo, o a mano desde la pestaña Actions (Run workflow).
 
 on:
   push:
@@ -16,13 +7,13 @@ on:
   workflow_dispatch:
 
 permissions:
-  id-token: write   # para pedir el token OIDC
+  id-token: write
   contents: read
 
 env:
-  AZURE_CLIENT_ID: b7fd145a-6cf3-4fd5-b06d-1cde6b70ed6d        # identidad id-github-vocatio
-  AZURE_TENANT_ID: 4a39c578-6df0-42b9-a7e0-e9eac6d91816        # tenant de IE University
-  AZURE_SUBSCRIPTION_ID: 73b0819f-7848-4289-9d1c-022cf84ebb15  # Azure for Students
+  AZURE_CLIENT_ID: b7fd145a-6cf3-4fd5-b06d-1cde6b70ed6d
+  AZURE_TENANT_ID: 4a39c578-6df0-42b9-a7e0-e9eac6d91816
+  AZURE_SUBSCRIPTION_ID: 73b0819f-7848-4289-9d1c-022cf84ebb15
   RG: rg-vocatio-cloud
   ACR: crvocatio34190
   APP: app-vocatio-34190

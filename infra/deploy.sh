@@ -1,16 +1,4 @@
 #!/usr/bin/env bash
-# Despliega Vocatio en Azure desde cero, o actualiza lo que ya exista
-# (se puede ejecutar varias veces sin romper nada).
-#
-# Uso, desde la raíz del repositorio (Git Bash, Mac o Linux):
-#     N=12345 ./infra/deploy.sh
-#
-# Requisitos:
-#   - az login hecho, con la suscripción correcta activa (az account show)
-#   - ser Owner de la suscripción: el script da roles a las managed identities
-#   - Docker abierto para construir la imagen. Si no lo tienes:
-#       SKIP_IMAGE=1 N=12345 ./infra/deploy.sh   y luego otro ejecuta infra/push-image.sh
-#     (az acr build no sirve: ACR Tasks está bloqueado en Azure for Students)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source infra/config.sh
@@ -70,7 +58,6 @@ az webapp show -g $RG -n $APP -o none 2>/dev/null \
 az webapp identity assign -g $RG -n $APP -o none
 PRINCIPAL=$(tsv webapp identity show -g $RG -n $APP --query principalId)
 
-# Da un rol de Azure a la identidad de la API, solo si no lo tiene ya.
 dar_rol() {
   local rol="$1" scope="$2" quien="${3:-$PRINCIPAL}"
   local hay
@@ -83,26 +70,22 @@ dar_rol() {
   echo "   $rol: OK"
 }
 ST_ID=$(tsv storage account show -g $RG -n $ST --query id)
-dar_rol "AcrPull" "$(tsv acr show -n $ACR --query id)"   # descargar la imagen, nada más
-dar_rol "Storage Queue Data Contributor" "$ST_ID"          # dejar mensajes en la cola
-dar_rol "Storage Blob Data Reader" "$ST_ID"                # leer los PDFs
+dar_rol "AcrPull" "$(tsv acr show -n $ACR --query id)"
+dar_rol "Storage Queue Data Contributor" "$ST_ID"
+dar_rol "Storage Blob Data Reader" "$ST_ID"
 
-# Cosmos DB tiene sus propios roles de datos, separados de los de Azure.
 if [ "$(tsv cosmosdb sql role assignment list -g $RG -a $COSMOS --query "length([?principalId=='$PRINCIPAL'])")" = "0" ]; then
   az cosmosdb sql role assignment create -g $RG -a $COSMOS --scope "/" \
     --role-definition-name "Cosmos DB Built-in Data Contributor" --principal-id $PRINCIPAL -o none
 fi
 echo "   Cosmos DB Built-in Data Contributor: OK"
 
-# Que App Service descargue la imagen con su identidad (sin usuario ni contraseña del ACR).
 az resource update --ids "$(tsv webapp show -g $RG -n $APP --query id)/config/web" \
   --set properties.acrUseManagedIdentityCreds=true -o none
 if [ "${SKIP_IMAGE:-0}" != "1" ]; then
   az webapp config container set -g $RG -n $APP --container-image-name $IMAGE -o none
 fi
-# Always On: la app no se "duerme" tras ~20 min sin visitas (sin coste extra en B1).
 az webapp config set -g $RG -n $APP --always-on true -o none
-# Solo direcciones, ninguna clave:
 az webapp config appsettings set -g $RG -n $APP -o none --settings \
   WEBSITES_PORT=8000 \
   COSMOS_ENDPOINT="$(tsv cosmosdb show -g $RG -n $COSMOS --query documentEndpoint)" \
@@ -113,8 +96,6 @@ az identity show -g $RG -n $GH_IDENTITY -o none 2>/dev/null \
   || az identity create -g $RG -n $GH_IDENTITY -l $REGION --tags $TAGS -o none
 GH_PRINCIPAL=$(tsv identity show -g $RG -n $GH_IDENTITY --query principalId)
 GH_CLIENT_ID=$(tsv identity show -g $RG -n $GH_IDENTITY --query clientId)
-# Credenciales federadas: Azure acepta tokens de GitHub SOLO de la rama main de ese repo
-# (dos formatos de "subject": el clásico y el nuevo con IDs numéricos).
 crear_federada() {
   az identity federated-credential show -g $RG --identity-name $GH_IDENTITY -n "$1" -o none 2>/dev/null \
     || az identity federated-credential create -g $RG --identity-name $GH_IDENTITY -n "$1" \

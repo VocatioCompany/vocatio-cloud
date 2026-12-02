@@ -1,9 +1,3 @@
-"""Genera el informe PDF de un alumno a partir del resultado que calculó la API.
-
-Se separa de function_app.py para poder probarlo en local sin Azure:
-    python informe_pdf.py   -> crea ejemplo.pdf
-"""
-
 from datetime import datetime
 
 from fpdf import FPDF
@@ -23,20 +17,15 @@ AZUL = (27, 58, 107)
 TURQUESA = (0, 181, 184)
 GRIS = (90, 107, 133)
 
-
 def _texto(valor) -> str:
-    """Las fuentes básicas del PDF solo admiten latin-1 (tildes y ñ sí, emojis no)."""
     return str(valor).encode("latin-1", "replace").decode("latin-1")
 
-
 def generar_pdf(datos: dict) -> bytes:
-    """datos = {id, alias, codigoClase, perfil: {dim: 0-100}, grados: [{nombre, afinidad}], fecha}"""
     perfil = datos["perfil"]
     pdf = FPDF(format="A4")
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
 
-    # Cabecera
     pdf.set_text_color(*AZUL)
     pdf.set_font("Helvetica", "B", 22)
     pdf.cell(0, 12, "Vocatio - Informe de orientación", new_x="LMARGIN", new_y="NEXT")
@@ -47,7 +36,6 @@ def generar_pdf(datos: dict) -> bytes:
              new_x="LMARGIN", new_y="NEXT")
     pdf.ln(6)
 
-    # Perfil: una barra por dimensión
     pdf.set_text_color(*AZUL)
     pdf.set_font("Helvetica", "B", 14)
     pdf.cell(0, 9, "Tu perfil de intereses", new_x="LMARGIN", new_y="NEXT")
@@ -67,7 +55,6 @@ def generar_pdf(datos: dict) -> bytes:
         pdf.cell(15, 8, str(valor), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(4)
 
-    # Las dos dimensiones más altas, explicadas
     top = sorted(DIMENSIONES, key=lambda d: perfil[d], reverse=True)[:2]
     pdf.set_font("Helvetica", "B", 14)
     pdf.cell(0, 9, "Lo que más te define", new_x="LMARGIN", new_y="NEXT")
@@ -77,7 +64,6 @@ def generar_pdf(datos: dict) -> bytes:
         pdf.ln(1)
     pdf.ln(3)
 
-    # Grados recomendados
     pdf.set_font("Helvetica", "B", 14)
     pdf.cell(0, 9, "Grados que encajan contigo", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 11)
@@ -93,7 +79,6 @@ def generar_pdf(datos: dict) -> bytes:
                          "con datos de prueba.")
 
     return bytes(pdf.output())
-
 
 if __name__ == "__main__":
     ejemplo = {

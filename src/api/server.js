@@ -1,19 +1,3 @@
-// API de Vocatio en Azure: el componente en contenedor (App Service).
-//
-// Rutas:
-//   GET  /                      cuestionario del alumno
-//   POST /resultado             calcula el perfil, lo guarda en Cosmos DB y deja
-//                               un mensaje en la cola "informes" (para la Function)
-//   GET  /alumno/:clase/:id     resultado del alumno y estado de su informe PDF
-//   GET  /informe/:id.pdf       descarga el PDF desde Blob Storage
-//   GET  /clase/:codigo         panel del orientador con los alumnos de su clase
-//   POST /demo/fallo            SOLO PARA LA DEMO: mete un mensaje roto en la cola
-//   GET  /health                comprobación de que la app está viva
-//
-// Seguridad: no hay ni una clave en este código. La app entra en Cosmos DB y en
-// Storage con su managed identity (DefaultAzureCredential). Las direcciones de
-// los servicios llegan por variables de entorno (app settings de App Service).
-
 const express = require('express');
 const crypto = require('crypto');
 const { DefaultAzureCredential } = require('@azure/identity');
@@ -23,12 +7,10 @@ const { BlobServiceClient } = require('@azure/storage-blob');
 const { DIMENSIONES, PREGUNTAS, calcularPerfil, recomendarGrados } = require('./scoring');
 
 const PORT = process.env.PORT || 8000;
-const COSMOS_ENDPOINT = process.env.COSMOS_ENDPOINT; // https://<cuenta>.documents.azure.com:443/
-const STORAGE_ACCOUNT = process.env.STORAGE_ACCOUNT; // nombre de la storage account
+const COSMOS_ENDPOINT = process.env.COSMOS_ENDPOINT;
+const STORAGE_ACCOUNT = process.env.STORAGE_ACCOUNT;
 const QUEUE_NAME = process.env.QUEUE_NAME || 'informes';
 const BLOB_CONTAINER = 'informes';
-
-// ---------- Clientes de Azure (se crean la primera vez que hacen falta) ----------
 
 const credential = new DefaultAzureCredential();
 let resultados, cola, contenedorBlobs, colaLista = false;
@@ -51,8 +33,6 @@ function clientes() {
   return { resultados, cola, contenedorBlobs };
 }
 
-// La Function lee los mensajes en base64 (es su formato por defecto),
-// así que los codificamos antes de enviarlos.
 async function enviarACola(objeto) {
   const { cola } = clientes();
   if (!colaLista) {
@@ -67,13 +47,10 @@ async function informeExiste(id) {
   try {
     return await contenedorBlobs.getBlobClient(`${id}.pdf`).exists();
   } catch (e) {
-    // Si el contenedor aún no existe (ningún informe generado), no hay informe.
     if (e.statusCode === 404) return false;
     throw e;
   }
 }
-
-// ---------- HTML ----------
 
 const escapar = (s) => String(s).replace(/[&<>"']/g, (c) => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
@@ -113,8 +90,6 @@ function formulario() {
     </form>`);
 }
 
-// ---------- Rutas ----------
-
 const app = express();
 app.use(express.urlencoded({ extended: false }));
 
@@ -138,7 +113,7 @@ app.post('/resultado', async (req, res, next) => {
 
     const resultado = {
       id: crypto.randomUUID(),
-      codigoClase, // partition key del contenedor de Cosmos DB
+      codigoClase,
       alias,
       perfil,
       grados: recomendarGrados(perfil),
@@ -146,8 +121,8 @@ app.post('/resultado', async (req, res, next) => {
     };
 
     const { resultados } = clientes();
-    await resultados.items.create(resultado); // 1. guardar el estado en Cosmos DB
-    await enviarACola(resultado); // 2. encargar el PDF a la Function, sin esperarla
+    await resultados.items.create(resultado);
+    await enviarACola(resultado);
 
     res.redirect(303, `/alumno/${encodeURIComponent(codigoClase)}/${resultado.id}`);
   } catch (e) { next(e); }
@@ -156,7 +131,6 @@ app.post('/resultado', async (req, res, next) => {
 app.get('/alumno/:clase/:id', async (req, res, next) => {
   try {
     const { resultados } = clientes();
-    // Lectura directa por id + partition key: la consulta más barata en Cosmos DB.
     const { resource: r } = await resultados.item(req.params.id, req.params.clase).read();
     if (!r) return res.status(404).send(pagina('No encontrado', '<p>No existe ese resultado.</p>'));
 
@@ -195,7 +169,6 @@ app.get('/clase/:codigo', async (req, res, next) => {
   try {
     const codigo = req.params.codigo.toUpperCase();
     const { resultados } = clientes();
-    // Consulta dentro de UNA partición (la de la clase): por eso la partition key es codigoClase.
     const { resources } = await resultados.items.query(
       { query: 'SELECT * FROM c WHERE c.codigoClase = @c ORDER BY c.fecha DESC', parameters: [{ name: '@c', value: codigo }] },
       { partitionKey: codigo },
@@ -214,8 +187,6 @@ app.get('/clase/:codigo', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// Solo para la demo: un mensaje sin perfil hace fallar a la Function.
-// Tras 5 intentos, Azure lo mueve a la cola "informes-poison".
 app.post('/demo/fallo', async (_req, res, next) => {
   try {
     await enviarACola({ id: `roto-${Date.now()}`, motivo: 'mensaje de prueba sin perfil' });
@@ -227,7 +198,6 @@ app.get('/demo', (_req, res) => res.send(pagina('Demo', `
   <h1>Demo de fallo</h1>
   <form method="post" action="/demo/fallo"><button>Enviar un mensaje roto a la cola</button></form>`)));
 
-// Errores: se registran en el log de App Service y el usuario ve un mensaje simple.
 app.use((err, _req, res, _next) => {
   console.error(err);
   res.status(500).send(pagina('Error', `<p>Algo ha fallado: ${escapar(err.message)}</p><a href="/">Volver</a>`));
