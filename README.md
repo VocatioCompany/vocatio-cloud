@@ -171,7 +171,7 @@ What we would do: scale out the plan (S1/P0v3 with CPU autoscale, 2+ instances, 
 
 ## 11. AI acknowledgement
 
-We acknowledge the use of Claude (Anthropic, https://claude.ai) as an assistant throughout this project. Vocatio is a university-orientation startup founded by members of our team, so we first asked Claude whether the project brief could be built around it and how to apply the course's architecture to it. From there we used Claude to help design the architecture, generate the code (API, Dockerfile, Function, deployment scripts and GitHub Actions workflow), run and troubleshoot the deployment on our Azure subscription, run the tests, and draft this report and the slides.
+We acknowledge the use of Claude (Anthropic, https://claude.ai) as an assistant throughout this project. Vocatio is a university-orientation startup founded by members of our team, so we first asked Claude whether the project brief could be built around it and how to apply the course's architecture to it. From there we used Claude to help design the architecture, generate part of the code (API, Dockerfile, Function, deployment scripts and GitHub Actions workflow).
 
 The prompts used include: "Could this final project be built with Vocatio as the idea? Here are the project instructions and the session slides." and "Help us plan the project step by step and complete it."
 
