@@ -79,9 +79,21 @@ N=12345 bash infra/destroy.sh                 # deletes the whole resource group
 
 95% of the cost is fixed: the App Service plan and the registry are billed per hour and per day whether or not anyone uses the app. The usage-based services cost almost nothing at our volume.
 
-**Actual spend.** The system has been running since 1 December 2026 (13:00 CET). At the rates above, the 11.3 days of B1 and ACR up to 12 December come to about $6.8; the usage-based services add cents. Cost Management for `rg-vocatio-cloud`: **$[AMOUNT FROM COST MANAGEMENT]** as of [DATE] (screenshot: `docs/cost-management.png`).
+**Actual spend.** Queried from the Cost Management API for `rg-vocatio-cloud` (actual cost, 1–12 December 2026, grouped by service), on 12 December 2026:
 
-Why actual and estimate differ: the estimate is for a full month, while the system ran only part of one; the load test (400 requests, 100 PDFs) and our own testing are negligible next to the fixed hourly cost; and Cost Management reports with a delay of up to a day.
+| Service | Actual cost (EUR) |
+|---|---|
+| Azure App Service | 4.30 |
+| Container Registry | 1.66 |
+| Storage | 0.04 |
+| Azure Cosmos DB | 0.0004 |
+| Functions | 0.00 |
+| Bandwidth | 0.00 |
+| **Total** | **6.00** |
+
+![Cost Management output](docs/cost-management.png)
+
+**Why it differs from the estimate.** The estimate is for a full month; the system ran for about 11 days, which at the list prices above is about $6.8, close to the €6.00 billed (our subscription is billed in euros, the price list is in US dollars). As expected, App Service and the registry are 99% of the spend, because they are billed per hour and per day whether or not anyone uses the app. The usage-based services stayed near zero even with the load test (400 requests, 100 PDFs): Cosmos DB cost less than one cent and Functions stayed inside the free grant. Cost Management data can lag by up to a day, so the last hours of 12 December may be missing.
 
 ## 6. Reliability
 
