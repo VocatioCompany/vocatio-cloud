@@ -171,15 +171,10 @@ What we would do: scale out the plan (S1/P0v3 with CPU autoscale, 2+ instances, 
 
 ## 11. AI acknowledgement
 
-We acknowledge the use of Claude (Anthropic, https://claude.ai) to design, build and deploy this project. Specifically, Claude was used to:
+We acknowledge the use of Claude (Anthropic, https://claude.ai) as an assistant throughout this project. Vocatio is a university-orientation startup founded by members of our team, so we first asked Claude whether the project brief could be built around it and how to apply the course's architecture to it. From there we used Claude to help design the architecture, generate the code (API, Dockerfile, Function, deployment scripts and GitHub Actions workflow), run and troubleshoot the deployment on our Azure subscription, run the tests, and draft this report and the slides.
 
-- propose the architecture (container API, queue, event-driven Function, Cosmos DB, Blob Storage) from the project brief and the course sessions;
-- write the code: the Node.js API and its scoring logic, the Dockerfile, the Python Function and PDF generator, the deployment scripts in `infra/` and the GitHub Actions workflow;
-- deploy it: with our permission it operated Azure Cloud Shell and GitHub in a browser on our laptop, ran `infra/deploy.sh`, fixed the problems that came up (region policy, wrong default subscription, GitHub OIDC subject format) and ran the end-to-end, failure and load tests;
-- draft this README, the presentation slides and a study guide of concepts and likely questions.
+The prompts used include: "Could this final project be built with Vocatio as the idea? Here are the project instructions and the session slides." and "Help us plan the project step by step and complete it."
 
-The prompts used include: "help us with this Cloud Computing final project, could it be done with Vocatio as the idea?" (with the project handout and all session slides attached), "explain it step by step as if we knew nothing", "do everything", "explain everything you have done, used and how it works", "explain what Azure, Docker, Cosmos DB and each part of our structure are", "what questions can the professor ask and how do we answer them", and requests to enable Always On, remove code comments and complete this report.
-
-The output was used as follows: the team chose the idea, created and configured the Azure for Students subscription (region check, resource providers, resource group, permissions for each member, budget alert), reviewed the generated code and scripts, decided on changes (Always On, removing comments, public repository), tested the live application, recorded the backup video, studied how every component works and presented it ourselves. All numbers in this report (load test, PDFs generated, prices) come from runs and sources checked during the project.
+The output was used as a starting point that we reviewed, adapted and decided on as a team: we chose the idea and its scope, set up and administered the Azure subscription, made the design changes (Always On, public repository, code clean-up), tested the live application, recorded the backup video, and presented and defended the system ourselves.
 
 Code reused from the course labs (github.com/fjsuarez/cloud-computing-labs): the Function `host.json`, and the deployment commands for App Service with ACR (Session 4), Flex Consumption (Session 7) and Cosmos DB with local auth disabled (Session 12).
