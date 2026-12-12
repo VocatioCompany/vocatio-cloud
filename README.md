@@ -163,11 +163,11 @@ What we would do: scale out the plan (S1/P0v3 with CPU autoscale, 2+ instances, 
 
 | Member | Role | Main work |
 |---|---|---|
-| Guillermo Gámir | Azure owner / infrastructure | permissions, budget, `infra/` scripts, deployment |
+| Diego Santos | Azure owner / infrastructure | permissions, budget, `infra/` scripts, deployment |
 | Carlos Alejandro | Container | API, Dockerfile, ACR, App Service, load test |
 | Jaime Fernández | Function | report Function, poison-queue test |
 | Enrique Grebler | Data and security | Cosmos DB, storage, identities and roles |
-| Diego Santos | Numbers and presentation | diagram, cost, SLA, AWS mapping, slides, backup video |
+| Guillermo Gámir | Numbers and presentation | diagram, cost, SLA, AWS mapping, slides, backup video |
 
 ## 11. AI acknowledgement
 
