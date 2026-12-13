@@ -77,7 +77,7 @@ N=12345 bash infra/destroy.sh                 # deletes the whole resource group
 | Functions | Flex Consumption, 512 MB | far below the free grant (first 250,000 executions and 100,000 GB-s a month) | $0 inside the grant | 0 |
 | **Total** | | | | **≈ 18.2** |
 
-95% of the cost is fixed: the App Service plan and the registry are billed per hour and per day whether or not anyone uses the app. The usage-based services cost almost nothing at our volume.
+Almost all of the cost (over 99%) is fixed: the App Service plan and the registry are billed per hour and per day whether or not anyone uses the app. The usage-based services cost almost nothing at our volume.
 
 **Actual spend.** Queried from the Cost Management API for `rg-vocatio-cloud` (actual cost, 1–12 December 2026, grouped by service), on 12 December 2026:
 
@@ -93,7 +93,7 @@ N=12345 bash infra/destroy.sh                 # deletes the whole resource group
 
 ![Cost Management output](docs/cost-management.png)
 
-**Why it differs from the estimate.** The estimate is for a full month; the system ran for about 11 days, which at the list prices above is about $6.8, close to the €6.00 billed (our subscription is billed in euros, the price list is in US dollars). As expected, App Service and the registry are 99% of the spend, because they are billed per hour and per day whether or not anyone uses the app. The usage-based services stayed near zero even with the load test (400 requests, 100 PDFs): Cosmos DB cost less than one cent and Functions stayed inside the free grant. Cost Management data can lag by up to a day, so the last hours of 12 December may be missing.
+**Why it differs from the estimate.** The estimate is for a full month; the system ran for about 11 days, which at the list prices above is about $6.8, close to the €6.00 billed (our subscription is billed in euros, the price list is in US dollars). As expected, App Service and the registry are over 99% of the spend (€5.96 of €6.00), because they are billed per hour and per day whether or not anyone uses the app. The usage-based services stayed near zero even with the load test (400 requests, 100 PDFs): Cosmos DB cost less than one cent and Functions stayed inside the free grant. Cost Management data can lag by up to a day, so the last hours of 12 December may be missing.
 
 ## 6. Reliability
 
@@ -116,7 +116,7 @@ The PDF path is not on the main path: if the Function or Blob Storage is down, t
 
 - **No secrets in the repository.** The API code contains no keys: it uses `DefaultAzureCredential` with its system-assigned managed identity. Its app settings contain only addresses (`COSMOS_ENDPOINT`, `STORAGE_ACCOUNT`, `QUEUE_NAME`).
 - Cosmos DB is created with `--disable-local-auth`: keys do not work at all, only Entra ID identities.
-- The one secret in the system is the Function's `AzureWebJobsStorage` connection string. It lives in the Function's app settings in Azure, never in the repo. Moving it to an identity-based connection is listed under limitations.
+- The only secrets in the system are two connection strings in the Function's app settings, `AzureWebJobsStorage` and `DEPLOYMENT_STORAGE_CONNECTION_STRING`, both for the Function's own storage account. They live in Azure, never in the repo. Moving them to identity-based connections is listed under limitations.
 - `.gitignore` excludes `.env`, `local.settings.json`, keys and Terraform state.
 
 | Identity | Role | Scope |
@@ -149,7 +149,7 @@ What we would do: scale out the plan (S1/P0v3 with CPU autoscale, 2+ instances, 
 
 ## 9. Limitations
 
-- The Function still connects to its storage account with a connection string (`AzureWebJobsStorage`). With another month: identity-based connection (Session 8), then disable shared-key access on the account.
+- The Function still connects to its storage account with two connection strings (`AzureWebJobsStorage` and `DEPLOYMENT_STORAGE_CONNECTION_STRING`). With another month: identity-based connection (Session 8), then disable shared-key access on the account.
 - No user authentication: anyone who knows a class code can open that class panel, and `/demo/fallo` is public. A real deployment would need Entra ID sign-in for counsellors.
 - One region, LRS storage, single App Service instance.
 - B1 runs 24/7 although real usage is about one hour per class per month (one session).
